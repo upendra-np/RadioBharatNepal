@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>India & Nepal Radio Browser</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header>
+  <h1>🎙️ India & Nepal Radio Browser</h1>
+  <button id="toggleThemeBtn" aria-label="Toggle Dark/Light Mode">🌗</button>
+</header>
+
+<section class="filters">
+  <select id="filterCountry">
+    <option value="India">India</option>
+    <option value="Nepal">Nepal</option>
+  </select>
+  <select id="filterLanguage">
+    <option value="">All Languages</option>
+    <option value="Hindi">Hindi</option>
+    <option value="English">English</option>
+    <option value="Nepali">Nepali</option>
+  </select>
+  <select id="filterTag">
+    <option value="">All Genres</option>
+    <option value="news">News</option>
+    <option value="entertainment">Entertainment</option>
+    <option value="pop">Pop</option>
+    <option value="rock">Rock</option>
+  </select>
+  <button id="fetchStationsBtn">Fetch Stations</button>
+</section>
+
+<section id="stationsContainer" class="stations"></section>
+
+<section id="playerSection" class="player hidden">
+  <h2>Now Playing: <span id="nowPlaying">None</span></h2>
+  <audio id="audioPlayer" controls></audio>
+  <button id="favBtn" title="Toggle Favorite">⭐</button>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<script src="script.js"></script>
+</body>
+</html>
