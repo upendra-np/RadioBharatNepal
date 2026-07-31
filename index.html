@@ -1,47 +1,697 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>India & Nepal Radio Browser</title>
-<link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radio NepalBharat</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+
+  <style>
+    :root {
+      --bg-main: #0a0d14;
+      --bg-card: #121824;
+      --bg-card-hover: #1a2334;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --winamp-green: #22c55e;
+      --winamp-yellow: #eab308;
+      --winamp-red: #ef4444;
+      --border: #1e293b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 160px;
+    }
+
+    /* Header */
+    header {
+      padding: 1.5rem 2rem;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .brand h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      background: linear-gradient(135deg, #818cf8, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.3rem;
+      letter-spacing: 0.02em;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1200px;
+      margin: 1.5rem auto;
+      padding: 0 1.5rem;
+      flex: 1;
+      width: 100%;
+    }
+
+    /* Controls Bar */
+    .filters-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    select, input[type="text"] {
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 0.65rem 1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    select:focus, input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    input[type="text"] { flex: 1; min-width: 200px; }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: white;
+      border: none;
+      padding: 0.65rem 1.4rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-primary:hover { background-color: var(--accent-hover); }
+
+    /* Station Grid */
+    .stations-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .station-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      cursor: pointer;
+      transition: all 0.15s ease-out;
+      position: relative;
+    }
+
+    .station-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      background-color: var(--bg-card-hover);
+    }
+
+    .station-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent);
+      background-color: var(--bg-card-hover);
+    }
+
+    .badge-viral {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(99, 102, 241, 0.2);
+      color: #818cf8;
+      border: 1px solid rgba(99, 102, 241, 0.4);
+      font-size: 0.65rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    /* Station Icons */
+    .icon-wrapper {
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      background: var(--bg-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 1.1rem;
+      overflow: hidden;
+    }
+
+    .icon-wrapper img {
+      width: 100%; height: 100%; object-fit: cover;
+    }
+
+    .fallback-icon {
+      width: 100%; height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #fff;
+    }
+
+    .fallback-np { background: linear-gradient(135deg, #dc2626, #1d4ed8); }
+    .fallback-in { background: linear-gradient(135deg, #f97316, #16a34a); }
+
+    .station-details { overflow: hidden; flex: 1; }
+    .station-name { font-size: 0.95rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .station-meta { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* WINAMP STYLE PLAYER */
+    .winamp-player {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #0f141c;
+      border-top: 2px solid #2a3447;
+      box-shadow: 0 -10px 30px rgba(0,0,0,0.6);
+      padding: 0.85rem 2rem;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+    }
+
+    .winamp-screen {
+      background: #000;
+      border: 1px solid #2a3447;
+      border-radius: 6px;
+      padding: 0.6rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      min-width: 320px;
+    }
+
+    .winamp-track-info { flex: 1; overflow: hidden; }
+    .winamp-title {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.85rem;
+      color: var(--winamp-green);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: 0.05em;
+    }
+    .winamp-sub { font-size: 0.75rem; color: #64748b; margin-top: 2px; }
+
+    .winamp-vis {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 24px;
+      padding: 2px;
+      background: #05080c;
+      border: 1px solid #1e293b;
+      border-radius: 3px;
+    }
+
+    .vis-bar {
+      width: 4px;
+      background: var(--winamp-green);
+      height: 20%;
+      transition: height 0.08s ease;
+    }
+
+    .vis-bar:nth-child(3n) { background: var(--winamp-yellow); }
+    .vis-bar:nth-child(5n) { background: var(--winamp-red); }
+
+    .vu-meter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .vu-channel {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.65rem;
+      font-family: monospace;
+      color: #64748b;
+    }
+    .vu-bar-container {
+      width: 50px;
+      height: 6px;
+      background: #111;
+      display: flex;
+      gap: 1px;
+    }
+    .vu-led { flex: 1; background: #222; }
+    .vu-led.active-green { background: var(--winamp-green); }
+    .vu-led.active-yellow { background: var(--winamp-yellow); }
+    .vu-led.active-red { background: var(--winamp-red); }
+
+    .winamp-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .winamp-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: var(--text-main);
+      width: 38px;
+      height: 38px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      transition: all 0.15s;
+    }
+
+    .winamp-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .winamp-volume {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    .winamp-volume input[type="range"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+      width: 90px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--border);
+      background: var(--bg-card);
+      margin-top: auto;
+    }
+
+    footer span { color: #f43f5e; }
+
+    @media (max-width: 850px) {
+      .winamp-player { flex-direction: column; padding: 1rem; }
+      .winamp-screen { width: 100%; min-width: auto; }
+      body { padding-bottom: 220px; }
+    }
+  </style>
 </head>
 <body>
-<header>
-  <h1>🎙️ India & Nepal Radio Browser</h1>
-  <button id="toggleThemeBtn" aria-label="Toggle Dark/Light Mode">🌗</button>
-</header>
 
-<section class="filters">
-  <select id="filterCountry">
-    <option value="India">India</option>
-    <option value="Nepal">Nepal</option>
-  </select>
-  <select id="filterLanguage">
-    <option value="">All Languages</option>
-    <option value="Hindi">Hindi</option>
-    <option value="English">English</option>
-    <option value="Nepali">Nepali</option>
-  </select>
-  <select id="filterTag">
-    <option value="">All Genres</option>
-    <option value="news">News</option>
-    <option value="entertainment">Entertainment</option>
-    <option value="pop">Pop</option>
-    <option value="rock">Rock</option>
-  </select>
-  <button id="fetchStationsBtn">Fetch Stations</button>
-</section>
+  <header>
+    <div class="brand">
+      <h1>📻 Radio NepalBharat</h1>
+      <p>Connecting Hearts Across Borders Through Frequencies & Rhythm</p>
+    </div>
+  </header>
 
-<section id="stationsContainer" class="stations"></section>
+  <div class="container">
+    <div class="filters-bar">
+      <select id="filterCountry">
+        <option value="Nepal">Nepal Stations</option>
+        <option value="India">India Stations</option>
+      </select>
 
-<section id="playerSection" class="player hidden">
-  <h2>Now Playing: <span id="nowPlaying">None</span></h2>
-  <audio id="audioPlayer" controls></audio>
-  <button id="favBtn" title="Toggle Favorite">⭐</button>
-</section>
+      <select id="filterCategory">
+        <option value="all">All Genres</option>
+        <option value="pop">Viral Hits & Pop</option>
+        <option value="news">News & Talk</option>
+        <option value="devotional">Devotional & Spiritual</option>
+        <option value="folk">Folk & Regional</option>
+        <option value="classical">Retro & Classical</option>
+      </select>
 
-<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-<script src="script.js"></script>
+      <input type="text" id="searchInput" placeholder="Search station name..." />
+      <button id="fetchStationsBtn" class="btn-primary">Search</button>
+    </div>
+
+    <div id="stationsContainer" class="stations-grid"></div>
+  </div>
+
+  <!-- Winamp Style Audio Player -->
+  <div class="winamp-player">
+    <div class="winamp-screen">
+      <div class="winamp-track-info">
+        <div id="winampTitle" class="winamp-title">SELECT A STATION</div>
+        <div id="winampSub" class="winamp-sub">READY</div>
+      </div>
+
+      <div id="winampVis" class="winamp-vis">
+        <div class="vis-bar"></div><div class="vis-bar"></div><div class="vis-bar"></div>
+        <div class="vis-bar"></div><div class="vis-bar"></div><div class="vis-bar"></div>
+        <div class="vis-bar"></div><div class="vis-bar"></div>
+      </div>
+
+      <div class="vu-meter-group">
+        <div class="vu-channel">L <div class="vu-bar-container" id="vuL"></div></div>
+        <div class="vu-channel">R <div class="vu-bar-container" id="vuR"></div></div>
+      </div>
+    </div>
+
+    <div class="winamp-controls">
+      <button id="btnPlay" class="winamp-btn" title="Play">▶</button>
+      <button id="btnPause" class="winamp-btn" title="Pause">⏸</button>
+      <button id="btnStop" class="winamp-btn" title="Stop">⏹</button>
+      
+      <div class="winamp-volume">
+        <span>🔊</span>
+        <input type="range" id="volSlider" min="0" max="1" step="0.05" value="0.8" />
+      </div>
+    </div>
+
+    <audio id="audioPlayer" preload="none"></audio>
+  </div>
+
+  <footer>
+    Made By <strong>Upendra Nath Pandey</strong> With Love <span>&amp; Passion</span>
+  </footer>
+
+  <script>
+    // Primary High-Reliability Streams (Instant Load)
+    const viralPresetStations = [
+      // NEPAL
+      { uuid: "v-np-1", name: "Radio Kantipur 96.1", country: "Nepal", cat: "news,pop", lang: "Nepali", favicon: "https://radiokantipur.com/favicon.ico", url: "https://stream.zeno.fm/3371946y1y5tv", viral: true },
+      { uuid: "v-np-2", name: "Capital FM 92.4", country: "Nepal", cat: "pop", lang: "Nepali", favicon: "https://capitalfm.com.np/favicon.ico", url: "https://stream.zeno.fm/cf3832qsh38uv", viral: true },
+      { uuid: "v-np-3", name: "Hits FM 91.2", country: "Nepal", cat: "pop", lang: "Nepali", favicon: "https://www.hitsfm.com.np/favicon.ico", url: "https://stream.zeno.fm/f3922y42q48uv", viral: true },
+      { uuid: "v-np-4", name: "Ujyaalo 90 Network", country: "Nepal", cat: "news", lang: "Nepali", favicon: "https://ujyaaloonline.com/favicon.ico", url: "https://stream.zeno.fm/w2r33qsh38uv", viral: true },
+      { uuid: "v-np-5", name: "Radio Annapurna", country: "Nepal", cat: "news", lang: "Nepali", favicon: "", url: "https://stream.zeno.fm/2v2802vh38uv", viral: false },
+      { uuid: "v-np-6", name: "Radio Tharu", country: "Nepal", cat: "folk", lang: "Tharu/Nepali", favicon: "", url: "https://stream.zeno.fm/914801y42q48uv", viral: true },
+      { uuid: "v-np-7", name: "Mithilanchal FM", country: "Nepal", cat: "folk", lang: "Maithili", favicon: "", url: "https://stream.zeno.fm/83901y42q48uv", viral: false },
+
+      // INDIA
+      { uuid: "v-in-1", name: "Radio City Hindi Hits", country: "India", cat: "pop", lang: "Hindi", favicon: "https://www.radiocity.in/images/favicon.ico", url: "https://stream.zeno.fm/f372138vh38uv", viral: true },
+      { uuid: "v-in-2", name: "Mirchi Top 20 Viral", country: "India", cat: "pop", lang: "Hindi", favicon: "", url: "https://stream.zeno.fm/c390238vh38uv", viral: true },
+      { uuid: "v-in-3", name: "Bhakti Sangeet Live", country: "India", cat: "devotional", lang: "Hindi", favicon: "", url: "https://stream.zeno.fm/0885145uh38uv", viral: true },
+      { uuid: "v-in-4", name: "Vividh Bharati Official", country: "India", cat: "classical,news", lang: "Hindi", favicon: "", url: "https://stream.zeno.fm/m39281y42q48uv", viral: true },
+      { uuid: "v-in-5", name: "All India Radio Gold", country: "India", cat: "news,classical", lang: "Hindi", favicon: "", url: "https://stream.zeno.fm/a39201y42q48uv", viral: true },
+      { uuid: "v-in-6", name: "Punjabi Beats Hits", country: "India", cat: "folk,pop", lang: "Punjabi", favicon: "", url: "https://stream.zeno.fm/p39201y42q48uv", viral: true }
+    ];
+
+    // DOM Elements
+    const stationsContainer = document.getElementById("stationsContainer");
+    const audioPlayer = document.getElementById("audioPlayer");
+    const winampTitle = document.getElementById("winampTitle");
+    const winampSub = document.getElementById("winampSub");
+    
+    const btnPlay = document.getElementById("btnPlay");
+    const btnPause = document.getElementById("btnPause");
+    const btnStop = document.getElementById("btnStop");
+    const volSlider = document.getElementById("volSlider");
+
+    const filterCountry = document.getElementById("filterCountry");
+    const filterCategory = document.getElementById("filterCategory");
+    const searchInput = document.getElementById("searchInput");
+    const fetchStationsBtn = document.getElementById("fetchStationsBtn");
+
+    let currentStation = null;
+    let hls = null;
+    let isPlaying = false;
+    let visInterval = null;
+    let currentRequestId = 0; // Solves country mixing issues
+
+    // Render VU LEDs
+    function buildVUMeters() {
+      const vuL = document.getElementById("vuL");
+      const vuR = document.getElementById("vuR");
+      vuL.innerHTML = ""; vuR.innerHTML = "";
+      for (let i = 0; i < 8; i++) {
+        const ledL = document.createElement("div");
+        const ledR = document.createElement("div");
+        ledL.className = "vu-led"; ledR.className = "vu-led";
+        vuL.appendChild(ledL); vuR.appendChild(ledR);
+      }
+    }
+    buildVUMeters();
+
+    function deduplicateStations(stations) {
+      const seenNames = new Set();
+      return stations.filter(st => {
+        const cleanName = st.name.toLowerCase().trim().replace(/[^a-z0-9]/g, '');
+        if (seenNames.has(cleanName)) return false;
+        seenNames.add(cleanName);
+        return true;
+      });
+    }
+
+    // Fast-Loading Station Handler
+    async function loadStations() {
+      const requestId = ++currentRequestId;
+      const country = filterCountry.value;
+      const category = filterCategory.value;
+      const search = searchInput.value.trim().toLowerCase();
+
+      // Step 1: Immediately render curated local stations (0ms delay)
+      let localFiltered = viralPresetStations.filter(s => s.country === country);
+      if (category !== 'all') localFiltered = localFiltered.filter(s => s.cat.toLowerCase().includes(category));
+      if (search) localFiltered = localFiltered.filter(s => s.name.toLowerCase().includes(search));
+      
+      renderGrid(localFiltered);
+
+      // Step 2: Background Fetch API with Strict Timeout & Request Safeguard
+      try {
+        let apiUrl = `https://de1.api.radio-browser.info/json/stations/search?country=${encodeURIComponent(country)}&hidebroken=true&order=clickcount&reverse=true&limit=25`;
+        if (category !== 'all') apiUrl += `&tag=${encodeURIComponent(category)}`;
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 2500); // 2.5s max wait time
+
+        const response = await fetch(apiUrl, { signal: controller.signal });
+        clearTimeout(timeoutId);
+
+        if (response.ok && requestId === currentRequestId) {
+          const rawData = await response.json();
+          
+          // Strict country double-check to prevent cross-country station leakage
+          const apiStations = rawData
+            .filter(st => st.country.toLowerCase().includes(country.toLowerCase()))
+            .map(st => ({
+              uuid: st.stationuuid,
+              name: st.name.trim(),
+              country: country,
+              cat: st.tags || 'General',
+              lang: st.language || 'Local',
+              favicon: st.favicon,
+              url: st.url_resolved || st.url,
+              viral: st.clickcount > 300
+            }));
+
+          let combined = deduplicateStations([...viralPresetStations.filter(s => s.country === country), ...apiStations]);
+          
+          if (category !== 'all') combined = combined.filter(s => s.cat.toLowerCase().includes(category));
+          if (search) combined = combined.filter(s => s.name.toLowerCase().includes(search));
+
+          if (requestId === currentRequestId) {
+            renderGrid(combined);
+          }
+        }
+      } catch (e) {
+        // Silently fail to keep instantly loaded local stations active
+      }
+    }
+
+    function renderGrid(list) {
+      stationsContainer.innerHTML = "";
+      if (!list.length) {
+        stationsContainer.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:3rem; color:var(--text-muted);">No stations found matching search criteria.</div>`;
+        return;
+      }
+
+      list.forEach(st => {
+        const activeClass = currentStation && currentStation.uuid === st.uuid ? 'active' : '';
+        const card = document.createElement("div");
+        card.className = `station-card ${activeClass}`;
+        
+        const letter = st.name.charAt(0).toUpperCase();
+        const fallbackBgClass = st.country === "Nepal" ? "fallback-np" : "fallback-in";
+
+        card.innerHTML = `
+          ${st.viral ? `<span class="badge-viral">VIRAL</span>` : ''}
+          <div class="icon-wrapper">
+            ${st.favicon 
+              ? `<img src="${st.favicon}" alt="" onerror="this.outerHTML='<div class=\\'fallback-icon ${fallbackBgClass}\\'>${letter}</div>'"/>` 
+              : `<div class="fallback-icon ${fallbackBgClass}">${letter}</div>`
+            }
+          </div>
+          <div class="station-details">
+            <div class="station-name">${st.name}</div>
+            <div class="station-meta">${st.lang} • ${st.country}</div>
+          </div>
+        `;
+
+        card.addEventListener("click", () => playStation(st));
+        stationsContainer.appendChild(card);
+      });
+    }
+
+    // Instant Playback Engine
+    function playStation(station) {
+      currentStation = station;
+
+      if (hls) { hls.destroy(); hls = null; }
+
+      const streamUrl = station.url.replace(/^http:\/\//i, "https://");
+
+      winampTitle.textContent = station.name.toUpperCase();
+      winampSub.textContent = "PLAYING...";
+
+      if (Hls.isSupported() && streamUrl.includes(".m3u8")) {
+        hls = new Hls({ 
+          manifestLoadingTimeOut: 3000,
+          maxBufferLength: 10,
+          liveSyncDurationCount: 2
+        });
+        hls.loadSource(streamUrl);
+        hls.attachMedia(audioPlayer);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          audioPlayer.play().catch(onStreamError);
+          onStreamSuccess();
+        });
+        hls.on(Hls.Events.ERROR, () => onStreamError());
+      } else {
+        audioPlayer.src = streamUrl;
+        audioPlayer.load(); // Force immediate socket connection
+        const playPromise = audioPlayer.play();
+        if (playPromise !== undefined) {
+          playPromise
+            .then(() => onStreamSuccess())
+            .catch(() => onStreamError());
+        }
+      }
+
+      // Re-render grid to update active highlight instantly
+      const currentCards = document.querySelectorAll(".station-card");
+      currentCards.forEach(card => card.classList.remove("active"));
+    }
+
+    function onStreamSuccess() {
+      winampTitle.textContent = currentStation.name.toUpperCase();
+      winampSub.textContent = `${currentStation.lang.toUpperCase()} | LIVE HD`;
+      isPlaying = true;
+      startWinampVisuals();
+    }
+
+    function onStreamError() {
+      stopWinampVisuals();
+      winampTitle.textContent = "STREAM OFFLINE";
+      winampSub.textContent = "TRY ANOTHER STATION";
+    }
+
+    // Visualizers
+    function startWinampVisuals() {
+      clearInterval(visInterval);
+      const visBars = document.querySelectorAll(".vis-bar");
+      const vuL = document.querySelectorAll("#vuL .vu-led");
+      const vuR = document.querySelectorAll("#vuR .vu-led");
+
+      visInterval = setInterval(() => {
+        if (!isPlaying) return;
+
+        visBars.forEach(bar => {
+          const h = Math.floor(Math.random() * 85) + 15;
+          bar.style.height = `${h}%`;
+        });
+
+        const levelL = Math.floor(Math.random() * 8);
+        const levelR = Math.floor(Math.random() * 8);
+
+        vuL.forEach((led, i) => {
+          led.className = "vu-led";
+          if (i <= levelL) {
+            if (i < 5) led.classList.add("active-green");
+            else if (i < 7) led.classList.add("active-yellow");
+            else led.classList.add("active-red");
+          }
+        });
+
+        vuR.forEach((led, i) => {
+          led.className = "vu-led";
+          if (i <= levelR) {
+            if (i < 5) led.classList.add("active-green");
+            else if (i < 7) led.classList.add("active-yellow");
+            else led.classList.add("active-red");
+          }
+        });
+
+      }, 100);
+    }
+
+    function stopWinampVisuals() {
+      isPlaying = false;
+      clearInterval(visInterval);
+      document.querySelectorAll(".vis-bar").forEach(b => b.style.height = "10%");
+      document.querySelectorAll(".vu-led").forEach(l => l.className = "vu-led");
+    }
+
+    // Controls
+    btnPlay.addEventListener("click", () => {
+      if (audioPlayer.src || hls) {
+        audioPlayer.play();
+        isPlaying = true;
+        startWinampVisuals();
+      }
+    });
+
+    btnPause.addEventListener("click", () => {
+      audioPlayer.pause();
+      stopWinampVisuals();
+      winampSub.textContent = "PAUSED";
+    });
+
+    btnStop.addEventListener("click", () => {
+      audioPlayer.pause();
+      audioPlayer.currentTime = 0;
+      stopWinampVisuals();
+      winampSub.textContent = "STOPPED";
+    });
+
+    volSlider.addEventListener("input", (e) => {
+      audioPlayer.volume = e.target.value;
+    });
+
+    fetchStationsBtn.addEventListener("click", loadStations);
+    filterCountry.addEventListener("change", loadStations);
+    filterCategory.addEventListener("change", loadStations);
+
+    // Initial Load
+    audioPlayer.volume = 0.8;
+    loadStations();
+  </script>
 </body>
 </html>
